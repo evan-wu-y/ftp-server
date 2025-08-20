@@ -1,7 +1,145 @@
-# Tauri + React + Typescript
+# FTP Server - 跨平台 FTP 服务器管理工具
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+一个基于 Tauri + React 构建的现代化 FTP 服务器管理工具，提供直观的图形界面来配置和管理 FTP 服务。
 
-## Recommended IDE Setup
+## ✨ 特性
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+- 🖥️ **跨平台支持**: 支持 Windows、macOS 和 Linux
+- 🔐 **用户认证**: 支持用户名密码认证，可配置是否允许匿名访问
+- 📁 **目录浏览**: 可视化选择 FTP 服务器根目录
+- 🎛️ **实时控制**: 启动、停止、重启 FTP 服务器
+- 📊 **状态监控**: 实时显示服务器运行状态和操作日志
+- 🎨 **现代 UI**: 基于 Tailwind CSS 的响应式设计
+- 🔒 **安全配置**: 可配置用户权限和访问控制
+
+## 🛠️ 技术栈
+
+### 前端
+
+- **React 19** - 现代化的 React 框架
+- **TypeScript** - 类型安全的 JavaScript
+- **Tailwind CSS** - 实用优先的 CSS 框架
+- **Vite** - 快速的构建工具
+- **Shadcn/ui** - 基于 Radix UI 的现代化组件库
+
+### 后端
+
+- **Tauri 2** - 跨平台桌面应用框架
+- **Rust** - 高性能系统编程语言
+- **libunftp 0.20** - Rust 实现的 FTP 服务器库
+- **Tokio** - 异步运行时
+
+## 📦 安装
+
+### 前置要求
+
+- Node.js 18+ 和 pnpm
+- Rust 1.70+ 和 Cargo
+- 系统依赖（根据平台不同）
+
+### 克隆项目
+
+```bash
+git clone https://github.com/evan-wu-y/ftp-server.git
+cd ftp-server
+```
+
+### 安装依赖
+
+```bash
+pnpm install
+```
+
+## 🚀 开发
+
+### 启动开发服务器
+
+```bash
+pnpm tauri dev
+```
+
+### 构建生产版本
+
+```bash
+pnpm tauri build
+```
+
+## 📖 使用说明
+
+### 1. 服务器配置
+
+- **主机地址**: 设置 FTP 服务器监听地址（默认: 0.0.0.0）
+- **端口**: 设置 FTP 服务器端口（默认: 21）
+- **根目录**: 选择或输入 FTP 服务器的根目录路径
+- **用户名/密码**: 设置 FTP 登录凭据
+- **权限**: 配置用户权限字符串
+- **匿名访问**: 选择是否允许匿名用户访问
+
+### 2. 连接限制（待实现）
+
+- **最大连接数**: 限制同时连接的用户数量
+- **每 IP 最大连接**: 限制单个 IP 地址的连接数量
+
+### 3. 服务器控制
+
+- **启动服务器**: 启动 FTP 服务
+- **停止服务器**: 停止运行中的服务
+- **重启服务器**: 重启服务
+
+### 4. 状态监控
+
+- 实时显示服务器运行状态
+- 查看详细的操作日志
+- 监控连接和错误信息
+
+## 🔧 配置说明
+
+### 权限字符串格式
+
+权限字符串使用标准 FTP 权限格式：
+
+- `e` - 进入目录
+- `l` - 列出文件
+- `r` - 读取文件
+- `a` - 追加文件
+- `d` - 删除文件
+- `f` - 重命名文件
+- `m` - 创建目录
+- `w` - 写入文件
+
+### 默认配置
+
+- 默认用户名: `user`
+- 默认密码: `123456`
+- 默认权限: `elradfmw`
+- 默认根目录: 用户主目录
+
+## 🚨 注意事项
+
+1. **端口权限**: 在 Linux/macOS 上使用端口 21 可能需要管理员权限
+2. **防火墙**: 确保防火墙允许 FTP 端口访问
+3. **安全**: 生产环境建议使用强密码和限制访问 IP
+4. **功能限制**: 连接数限制功能暂未实现，将在后续版本中添加
+
+## 🐛 故障排除
+
+### 常见问题
+
+1. **端口被占用**: 尝试使用其他端口号
+2. **权限不足**: 在 Linux/macOS 上使用 sudo 运行
+3. **防火墙阻止**: 检查系统防火墙设置
+
+### 日志查看
+
+应用内提供详细的操作日志，可帮助诊断问题。
+
+## 🤝 贡献
+
+欢迎提交 Issue 和 Pull Request！
+
+## 🔗 相关链接
+
+- [项目仓库](https://github.com/evan-wu-y/ftp-server)
+- [Tauri 官方文档](https://tauri.app/)
+- [libunftp 文档](https://docs.rs/libunftp/)
+- [React 官方文档](https://react.dev/)
