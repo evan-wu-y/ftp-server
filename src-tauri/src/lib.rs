@@ -52,8 +52,9 @@ impl FtpHandle {
         }
 
         // 使用 libunftp 构建服务器，并配置文件系统与欢迎语
-        let mut builder = libunftp::ServerBuilder::new(Box::new(move || Filesystem::new(root_path.clone())))
-            .greeting("欢迎来到 Rust Tauri FTP Server!");
+        let mut builder =
+            libunftp::ServerBuilder::new(Box::new(move || Filesystem::new(root_path.clone())))
+                .greeting("欢迎来到 Rust Tauri FTP Server!");
 
         // 如果不允许匿名，则配置一个自定义认证器；若允许匿名则不设置认证器（默认允许匿名）
         if !allow_anonymous {
@@ -65,7 +66,12 @@ impl FtpHandle {
 
             #[async_trait::async_trait]
             impl libunftp::auth::Authenticator<libunftp::auth::DefaultUser> for InMemoryAuthenticator {
-                async fn authenticate(&self, username: &str, creds: &libunftp::auth::Credentials) -> Result<libunftp::auth::DefaultUser, libunftp::auth::AuthenticationError> {
+                async fn authenticate(
+                    &self,
+                    username: &str,
+                    creds: &libunftp::auth::Credentials,
+                ) -> Result<libunftp::auth::DefaultUser, libunftp::auth::AuthenticationError>
+                {
                     if let Some(expected) = self.users.get(username) {
                         if let Some(pass) = &creds.password {
                             if expected == pass {
@@ -78,14 +84,15 @@ impl FtpHandle {
                 }
             }
 
-            let authenticator = InMemoryAuthenticator { users: Arc::new(credential_map) };
+            let authenticator = InMemoryAuthenticator {
+                users: Arc::new(credential_map),
+            };
             builder = builder.authenticator(Arc::new(authenticator));
         }
 
         // 连接数限制（如果 API 可用则配置；否则忽略）
         // 注意：libunftp 0.20 可能未提供内置的连接限制器；保留占位若后续升级可用
-        let server = match builder.build()
-        {
+        let server = match builder.build() {
             Ok(s) => {
                 println!("FTP 服务器构建成功");
                 s
@@ -226,7 +233,44 @@ fn start_ftp_server(
         max_connections_per_ip,
         permissions,
     );
-    format!("FTP 服务器启动请求已处理: {}:{}", host_clone, port)
+    format!("FTP 服务器启动请求已处理: {}", format_server_address(&host_clone, port))
+}
+
+fn is_bind_all_host(host: &str) -> bool {
+    let host = host.trim();
+    host.is_empty() || host == "0.0.0.0" || host == "::" || host == "[::]"
+}
+
+fn is_wlan_interface(name: &str) -> bool {
+    name.trim().eq_ignore_ascii_case("WLAN")
+}
+
+fn get_wlan_ipv4_address() -> Option<String> {
+    if let Ok(interfaces) = if_addrs::get_if_addrs() {
+        for iface in interfaces {
+            if !iface.is_oper_up() || iface.is_loopback() || !is_wlan_interface(&iface.name) {
+                continue;
+            }
+            if let if_addrs::IfAddr::V4(v4) = iface.addr {
+                return Some(v4.ip.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn format_server_address(host: &str, port: u16) -> String {
+    let display_host = if is_bind_all_host(host) {
+        get_wlan_ipv4_address().unwrap_or_else(|| "127.0.0.1".to_string())
+    } else {
+        host.to_string()
+    };
+    format!("{display_host}:{port}")
+}
+
+#[tauri::command]
+fn get_wlan_ipv4_address_cmd() -> Option<String> {
+    get_wlan_ipv4_address()
 }
 
 #[tauri::command]
@@ -255,7 +299,8 @@ pub fn run() {
             greet,
             start_ftp_server,
             stop_ftp_server,
-            get_ftp_status
+            get_ftp_status,
+            get_wlan_ipv4_address_cmd
         ])
         .manage(FtpHandle::new())
         .run(tauri::generate_context!())

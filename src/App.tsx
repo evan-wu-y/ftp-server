@@ -2,14 +2,23 @@ import { useState, useEffect, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { homeDir } from '@tauri-apps/api/path';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from './components/ui/button';
 import { Input } from './components/ui/input';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from './components/ui/input-group';
 import { Label } from './components/ui/label';
 import { Checkbox } from './components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card';
 import { ScrollArea } from './components/ui/scroll-area';
 
 import './index.css';
+
+let hasInitialized = false;
 
 function App() {
   // 服务器配置状态
@@ -18,6 +27,7 @@ function App() {
   const [rootDir, setRootDir] = useState('');
   const [username, setUsername] = useState('user');
   const [password, setPassword] = useState('123456');
+  const [showPassword, setShowPassword] = useState(false);
   const [permissions, setPermissions] = useState('elradfmw');
   const [maxConnections, setMaxConnections] = useState('256');
   const [maxConnectionsPerIp, setMaxConnectionsPerIp] = useState('10');
@@ -37,6 +47,21 @@ function App() {
     setOperationLog((prev) => prev + logEntry + '\n');
   };
 
+  const isBindAllHost = (value: string) => {
+    const trimmed = value.trim();
+    return !trimmed || trimmed === '0.0.0.0' || trimmed === '::' || trimmed === '[::]';
+  };
+
+  const getLogServerAddress = async (hostValue: string, portValue: string) => {
+    if (!isBindAllHost(hostValue)) {
+      return `${hostValue}:${portValue}`;
+    }
+
+    const wlanIp = await invoke<string | null>('get_wlan_ipv4_address_cmd');
+    const displayHost = wlanIp ?? '127.0.0.1';
+    return `${displayHost}:${portValue}`;
+  };
+
   // 自动滚动到日志底部
   const scrollToBottom = () => {
     // 使用 setTimeout 确保 DOM 更新后再滚动
@@ -50,8 +75,14 @@ function App() {
     }, 10);
   };
 
-  // 初始化默认根目录为当前用户目录（跨平台）
+  // 应用初始化（合并为单次执行，避免 Strict Mode 下重复日志）
   useEffect(() => {
+    if (hasInitialized) return;
+    hasInitialized = true;
+
+    addLog('FTP服务器管理工具已启动');
+    checkServerStatus();
+
     (async () => {
       try {
         const home = await homeDir();
@@ -62,12 +93,11 @@ function App() {
           setRootDir('./');
           addLog('无法获取用户目录，已使用当前目录');
         }
-      } catch (error) {
+      } catch {
         setRootDir('./');
         addLog('无法获取用户目录，已使用当前目录');
       }
     })();
-    // 仅在挂载时运行一次
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -120,7 +150,8 @@ function App() {
 
       setIsRunning(true);
       setServerStatus('服务器运行中');
-      addLog(`FTP服务器已启动在 ${host}:${port}`);
+      const logAddress = await getLogServerAddress(host, port);
+      addLog(`FTP服务器已启动在 ${logAddress}`);
       console.log('FTP 服务器启动结果:', result);
     } catch (error) {
       console.error('启动 FTP 服务器失败:', error);
@@ -175,12 +206,6 @@ function App() {
   useEffect(() => {
     const interval = setInterval(checkServerStatus, 5000); // 每5秒检查一次
     return () => clearInterval(interval);
-  }, []);
-
-  // 初始化日志
-  useEffect(() => {
-    addLog('FTP服务器管理工具已启动');
-    checkServerStatus(); // 初始检查服务器状态
   }, []);
 
   return (
@@ -256,13 +281,24 @@ function App() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">密码:</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-                  placeholder="******"
-                />
+                <InputGroup>
+                  <InputGroupInput
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+                    placeholder="******"
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      size="icon-xs"
+                      aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                    >
+                      {showPassword ? <EyeOff /> : <Eye />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
               </div>
             </div>
 
